@@ -1,0 +1,183 @@
+/* Design tokens: raw -> semantic -> component -> state. Only this file stores raw values.
+   Palette follows Qwen Studio / DeepSeek: cool neutral canvas, white surfaces, blue accent; amber only for the unofficial notice. */
+:root {
+  /* 1. Raw palette */
+  --raw-white: #ffffff;
+  --raw-neutral-50: #f5f7fb;
+  --raw-neutral-100: #eef2f8;
+  --raw-neutral-200: #e3e9f2;
+  --raw-neutral-300: #c7d2e3;
+  --raw-ink-950: #111827;
+  --raw-ink-800: #1f2937;
+  --raw-ink-600: #4b5565;
+  --raw-ink-500: #5f6b7e;
+  --raw-deepseek-500: #4d6bfe;
+  --raw-deepseek-600: #3964fe;
+  --raw-deepseek-700: #3652d9;
+  --raw-deepseek-800: #2f4ccf;
+  --raw-deepseek-900: #253fa6;
+  --raw-deepseek-100: #dfe9ff;
+  --raw-deepseek-50: #edf3fe;
+  --raw-qwen-500: #1677ff;
+  --raw-qwen-700: #0958d9;
+  --raw-qwen-100: #e6f4ff;
+  --raw-green-800: #175c3d;
+  --raw-green-100: #e6f6ee;
+  --raw-red-800: #a1281f;
+  --raw-red-100: #fef3f2;
+  --raw-amber-800: #7a4b00;
+  --raw-amber-200: #f5d48a;
+  --raw-amber-50: #fff7e6;
+  --raw-overlay: rgba(15, 23, 42, 0.45);
+  --raw-shadow-soft: 0 0.0625rem 0.125rem rgba(15, 23, 42, 0.06);
+
+  /* Raw typography (Qwen Ant base: 14px text, 32-36px controls; DeepSeek: 14-15px text) */
+  --raw-font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --raw-font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", ui-monospace, monospace;
+  --raw-text-xs: 0.75rem;
+  --raw-text-sm: 0.8125rem;
+  --raw-text-md: 0.875rem;
+  --raw-text-lg: 1rem;
+  --raw-text-xl: 1.375rem;
+  --raw-leading-tight: 1.25;
+  --raw-leading-normal: 1.5;
+  --raw-weight-regular: 400;
+  --raw-weight-medium: 500;
+  --raw-weight-semibold: 600;
+  --raw-weight-bold: 700;
+
+  /* Raw spacing and sizes */
+  --raw-space-1: 0.25rem;
+  --raw-space-2: 0.5rem;
+  --raw-space-3: 0.75rem;
+  --raw-space-4: 1rem;
+  --raw-space-5: 1.25rem;
+  --raw-space-6: 1.5rem;
+  --raw-space-8: 2rem;
+  --raw-space-10: 2.5rem;
+  --raw-space-12: 3rem;
+  --raw-radius-sm: 0.25rem;
+  --raw-radius-md: 0.375rem;
+  --raw-radius-lg: 0.5rem;
+  --raw-border-thin: 0.0625rem;
+  --raw-border-strong: 0.125rem;
+  --raw-control-height: 2.125rem;
+  --raw-control-height-sm: 1.75rem;
+  --raw-checkbox-size: 1rem;
+  --raw-progress-height: 0.375rem;
+  --raw-dropzone-min-height: 8.5rem;
+  --raw-chat-list-max-height: 28rem;
+  --raw-layout-max-width: 70rem;
+  --raw-sidebar-width: 18rem;
+  --raw-content-measure: 64ch;
+  --raw-motion-fast: 140ms ease;
+  --raw-motion-normal: 220ms ease;
+
+  /* 2. Semantic tokens */
+  --color-bg-page: var(--raw-neutral-50);
+  --color-bg-surface: var(--raw-white);
+  --color-bg-subtle: var(--raw-neutral-100);
+  --color-bg-hover: var(--raw-neutral-100);
+  --color-bg-selected: var(--raw-deepseek-50);
+  --color-text: var(--raw-ink-950);
+  --color-text-secondary: var(--raw-ink-800);
+  --color-text-muted: var(--raw-ink-600);
+  --color-text-faint: var(--raw-ink-500);
+  --color-text-on-accent: var(--raw-white);
+  --color-border: var(--raw-neutral-200);
+  --color-border-strong: var(--raw-neutral-300);
+  --color-accent: var(--raw-deepseek-700);
+  --color-accent-strong: var(--raw-deepseek-800);
+  --color-accent-emphasis: var(--raw-deepseek-900);
+  --color-accent-soft: var(--raw-deepseek-100);
+  --color-accent-tint: var(--raw-deepseek-50);
+  --color-brand-deepseek: var(--raw-deepseek-500);
+  --color-brand-qwen: var(--raw-qwen-500);
+  --color-qwen: var(--raw-qwen-700);
+  --color-qwen-soft: var(--raw-qwen-100);
+  --color-success-bg: var(--raw-green-100);
+  --color-success-text: var(--raw-green-800);
+  --color-danger-bg: var(--raw-red-100);
+  --color-danger-text: var(--raw-red-800);
+  --color-danger-border: var(--raw-red-800);
+  --color-notice-bg: var(--raw-amber-50);
+  --color-notice-border: var(--raw-amber-200);
+  --color-notice-text: var(--raw-amber-800);
+  --color-focus: var(--color-qwen);
+
+  --font-family-sans: var(--raw-font-sans);
+  --font-family-mono: var(--raw-font-mono);
+  --font-size-xs: var(--raw-text-xs);
+  --font-size-sm: var(--raw-text-sm);
+  --font-size-md: var(--raw-text-md);
+  --font-size-lg: var(--raw-text-lg);
+  --font-size-xl: var(--raw-text-xl);
+  --font-weight-regular: var(--raw-weight-regular);
+  --font-weight-medium: var(--raw-weight-medium);
+  --font-weight-semibold: var(--raw-weight-semibold);
+  --font-weight-bold: var(--raw-weight-bold);
+  --line-height-tight: var(--raw-leading-tight);
+  --line-height-normal: var(--raw-leading-normal);
+
+  --space-1: var(--raw-space-1);
+  --space-2: var(--raw-space-2);
+  --space-3: var(--raw-space-3);
+  --space-4: var(--raw-space-4);
+  --space-5: var(--raw-space-5);
+  --space-6: var(--raw-space-6);
+  --space-8: var(--raw-space-8);
+  --space-10: var(--raw-space-10);
+  --space-12: var(--raw-space-12);
+  --radius-sm: var(--raw-radius-sm);
+  --radius-md: var(--raw-radius-md);
+  --radius-lg: var(--raw-radius-lg);
+  --border-width-thin: var(--raw-border-thin);
+  --border-width-strong: var(--raw-border-strong);
+  --focus-ring-width: var(--border-width-strong);
+  --focus-ring-offset: 0.125rem;
+
+  /* 3. Component tokens */
+  --layout-max-width: var(--raw-layout-max-width);
+  --sidebar-width: var(--raw-sidebar-width);
+  --content-measure: var(--raw-content-measure);
+  --panel-bg: var(--color-bg-surface);
+  --panel-border: var(--border-width-thin) solid var(--color-border);
+  --panel-radius: var(--radius-lg);
+  --panel-padding: var(--space-5);
+  --panel-gap: var(--space-4);
+  --button-height: var(--raw-control-height);
+  --button-height-small: var(--raw-control-height-sm);
+  --button-padding-x: var(--space-4);
+  --input-height: var(--raw-control-height);
+  --checkbox-size: var(--raw-checkbox-size);
+  --progress-height: var(--raw-progress-height);
+  --progress-fill: var(--color-brand-deepseek);
+  --dropzone-min-height: var(--raw-dropzone-min-height);
+  --chat-list-max-height: var(--raw-chat-list-max-height);
+  --notice-bg: var(--color-notice-bg);
+  --notice-border: var(--border-width-thin) solid var(--color-notice-border);
+  --notice-text: var(--color-notice-text);
+  --notice-padding: var(--space-2) var(--space-3);
+  --transition-fast: var(--raw-motion-fast);
+  --transition-normal: var(--raw-motion-normal);
+
+  /* 4. State tokens */
+  --state-hover-bg: var(--color-bg-hover);
+  --state-active-bg: var(--raw-neutral-200);
+  --state-selected-bg: var(--color-bg-selected);
+  --state-disabled-opacity: 0.55;
+  --state-drag-bg: var(--color-accent-tint);
+  --state-drag-border: var(--color-brand-deepseek);
+  --state-error-bg: var(--color-danger-bg);
+  --state-error-text: var(--color-danger-text);
+  --state-success-bg: var(--color-success-bg);
+  --state-success-text: var(--color-success-text);
+  --state-focus-color: var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --raw-motion-fast: 0ms linear;
+    --raw-motion-normal: 0ms linear;
+  }
+}

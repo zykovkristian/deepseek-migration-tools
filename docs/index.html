@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepSeek → Qwen — неофициальный конвертер чатов</title>
+  <meta name="description" content="Неофициальный локальный конвертер архива чатов DeepSeek (экспорт v3) в JSON для импорта в Qwen Studio. Не связан с DeepSeek и Qwen; файлы не покидают браузер.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-name">DeepSeek → Qwen</span>
+        <span class="brand-tag">неофициальный конвертер</span>
+      </div>
+      <p class="header-note">локально · без сети</p>
+    </header>
+
+    <div class="unofficial-banner" role="note">
+      <strong>Неофициальный инструмент.</strong>
+      <span>Не связан с DeepSeek и Qwen (Alibaba Cloud); названия и товарные знаки принадлежат их владельцам.</span>
+    </div>
+
+    <main id="main" class="layout">
+      <div class="primary-column">
+        <div class="page-head">
+          <h1 id="page-title">Перенос истории чатов DeepSeek → Qwen</h1>
+          <p class="page-subtitle">Загрузите архив экспорта DeepSeek v3, отметьте нужные чаты и скачайте JSON для «Import Chats» в Qwen Studio. Всё считается в этом окне браузера.</p>
+        </div>
+
+        <section id="upload-section" class="panel" aria-labelledby="upload-title">
+          <div class="panel-head">
+            <h2 id="upload-title">Загрузите архив DeepSeek</h2>
+          </div>
+          <p class="panel-intro">Нужен официальный экспорт с версией формата 3: папка с <code>manifest.json</code>, <code>chat_session_index.json</code> и папкой <code>chat_sessions</code>. ZIP сначала распакуйте.</p>
+
+          <div id="dropzone" class="dropzone">
+            <p class="dropzone__text">Перетащите сюда папку экспорта или выберите файлы</p>
+            <div class="dropzone__actions">
+              <button type="button" id="pick-folder" class="btn btn--primary">Выбрать папку</button>
+              <button type="button" id="pick-files" class="btn btn--secondary">Выбрать JSON-файлы</button>
+            </div>
+            <p class="dropzone__hint">Для выбора файлов вручную отметьте <code>manifest.json</code>, <code>chat_session_index.json</code> и все файлы из <code>chat_sessions</code>. Картинки и прочие файлы можно не выбирать.</p>
+            <input id="folder-input" type="file" webkitdirectory multiple hidden>
+            <input id="files-input" type="file" accept=".json,application/json" multiple hidden>
+          </div>
+
+          <div id="loading" class="loading" hidden>
+            <p id="loading-label" class="loading__label">Читаю архив…</p>
+            <div id="progress-track" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loading-label">
+              <div id="progress-bar" class="progress__bar"></div>
+            </div>
+          </div>
+
+          <div id="error-panel" class="alert alert--error" role="alert" hidden>
+            <h3>Не удалось прочитать архив</h3>
+            <p id="error-message"></p>
+            <button type="button" id="retry-button" class="btn btn--secondary btn--small">Попробовать снова</button>
+          </div>
+        </section>
+
+        <section id="workspace" class="panel" aria-labelledby="selection-title" hidden>
+          <div class="workspace-head">
+            <div>
+              <div class="panel-head">
+                <h2 id="selection-title">Выберите чаты</h2>
+              </div>
+              <p class="panel-intro">Отметьте чаты, которые нужно перенести. Поиск и фильтр работают по заголовкам, отмеченные чаты сохраняют выбор при фильтрации.</p>
+            </div>
+            <ul class="stats" aria-label="Сводка по архиву">
+              <li class="stat"><span id="stat-chats" class="stat__value">0</span><span>чатов</span></li>
+              <li class="stat"><span id="stat-messages" class="stat__value">0</span><span>сообщений</span></li>
+              <li class="stat"><span id="stat-pinned" class="stat__value">0</span><span>в закрепе</span></li>
+            </ul>
+          </div>
+
+          <p id="parse-note" class="alert" role="status" hidden></p>
+
+          <div class="toolbar">
+            <div class="field field--search">
+              <label class="field__label" for="chat-search">Поиск по заголовку</label>
+              <input id="chat-search" class="input" type="search" placeholder="Например: поездка или рецепт…" autocomplete="off">
+            </div>
+            <label class="check"><input id="only-pinned" type="checkbox">Только закреплённые</label>
+            <label class="check"><input id="master-select" type="checkbox">Выбрать все видимые</label>
+            <button type="button" id="clear-selection" class="btn btn--ghost btn--small">Снять выбор</button>
+          </div>
+
+          <div class="chat-toolbar">
+            <p id="selection-summary" class="selection-summary" aria-live="polite">Выбрано: 0 из 0</p>
+            <p id="visible-summary" class="selection-summary" aria-live="polite">Показано: 0 из 0</p>
+          </div>
+
+          <div id="chat-list" class="chat-list" role="group" aria-labelledby="selection-title"></div>
+          <p id="empty-filter" class="empty-note" hidden>По этому запросу ничего не найдено. Измените поиск или снимите фильтр.</p>
+
+          <form id="export-form">
+            <div class="options">
+              <h3>Параметры файлов для Qwen</h3>
+              <div class="options__grid">
+                <div class="field">
+                  <label class="field__label" for="max-chats">Чатов в одном файле</label>
+                  <input id="max-chats" class="input" type="number" name="max-chats" min="1" max="200" step="1" value="50" required>
+                  <p class="field__hint">Проверенный ориентир — до 50 чатов; максимум в проверенных файлах — 56.</p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="max-mb">Максимум МБ на файл</label>
+                  <input id="max-mb" class="input" type="number" name="max-mb" min="1" max="100" step="1" value="10" required>
+                  <p class="field__hint">Если один чат больше лимита, он всё равно попадёт в отдельный файл.</p>
+                </div>
+              </div>
+              <label class="check"><input id="preserve-pinned" type="checkbox">Переносить пометку «закреплённый» из DeepSeek</label>
+              <p class="form-note">По умолчанию все чаты импортируются как обычные — закрепить их в Qwen можно позже. Вложения и трассы веб-поиска не переносятся; размышления и ответы переносятся.</p>
+              <div class="form-actions">
+                <button type="submit" id="generate-button" class="btn btn--primary" disabled>Собрать файлы для Qwen</button>
+                <p class="form-note">Файлы собираются в браузере и скачиваются по кнопке ниже.</p>
+              </div>
+            </div>
+          </form>
+
+          <section id="result-section" class="results" aria-labelledby="result-title" hidden>
+            <div class="results__head">
+              <div>
+                <div class="panel-head">
+                  <h2 id="result-title">Файлы готовы</h2>
+                </div>
+                <p id="result-summary" class="results__summary" aria-live="polite"></p>
+              </div>
+              <button type="button" id="download-all" class="btn btn--secondary btn--small">Скачать все</button>
+            </div>
+            <ul id="result-list" class="result-list"></ul>
+            <p class="form-note">В Qwen Studio: Настройки → Чаты → Import Chats → выберите один файл. Повторите для каждого файла: диалог импорта обрабатывает только первый выбранный файл.</p>
+          </section>
+        </section>
+      </div>
+
+      <aside class="sidebar" aria-label="Подсказки">
+        <section class="side-block">
+          <h2>Порядок работы</h2>
+          <ol class="side-steps">
+            <li>Загрузите распакованную папку экспорта DeepSeek v3.</li>
+            <li>Отметьте чаты и соберите JSON.</li>
+            <li>Импортируйте каждый файл в Qwen: Настройки → Чаты → Import Chats.</li>
+          </ol>
+        </section>
+
+        <section class="side-block">
+          <h2>Что переносится</h2>
+          <ul class="side-list">
+            <li>Заголовок, даты создания и обновления</li>
+            <li>Активная ветка диалога: запросы и ответы</li>
+            <li>Блоки размышлений как фаза <code>think</code></li>
+            <li>Пометка «закреплённый» — по желанию</li>
+          </ul>
+        </section>
+
+        <section class="side-block">
+          <h2>Что не переносится</h2>
+          <ul class="side-list">
+            <li>Картинки и файлы вложений (остаётся текстовая пометка)</li>
+            <li>Трассы веб-поиска и вызовов инструментов</li>
+            <li>Отброшенные ветки и старые редакции сообщений</li>
+          </ul>
+        </section>
+
+        <section class="side-block">
+          <h2>Приватность</h2>
+          <p class="side-text">Архив читается и конвертируется только в этом окне браузера. Страница не отправляет данные в сеть и не подключает внешние скрипты, шрифты или аналитику.</p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <p>Неофициальный инструмент · не связан с DeepSeek и Qwen · Apache-2.0 · статическая страница для GitHub Pages</p>
+      <p>Поддерживается официальный экспорт DeepSeek версии 3.</p>
+    </footer>
+  </div>
+</body>
+</html>
