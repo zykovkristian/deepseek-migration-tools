@@ -9,6 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "archive"
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def clean_text(value) -> str:
+    return re.sub(r"\s+", " ", CONTROL_RE.sub(" ", str(value or ""))).strip()
 
 
 def load(path: Path):
@@ -50,7 +55,7 @@ def main() -> int:
         }
         counter: Counter[str] = Counter()
         for row in data:
-            words = re.findall(r"[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9+#._-]{2,}", str(row.get("title") or "").lower())
+            words = re.findall(r"[A-Za-zА-Яа-яЁё0-9][A-Za-zА-Яа-яЁё0-9+#._-]{2,}", clean_text(row.get("title")).lower())
             for word in words:
                 word = word.strip("._-#")
                 if len(word) < 3 or word in stop:
@@ -72,7 +77,7 @@ def main() -> int:
     print(f"total={len(data)} range={start}-{end}")
     for number in range(start, end + 1):
         row = data[number - 1]
-        title = re.sub(r"\s+", " ", str(row.get("title") or "")).strip()
+        title = clean_text(row.get("title"))
         if len(title) > 120:
             title = title[:118] + "…"
         mark = "P" if row.get("pinned") else " "

@@ -15,6 +15,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "archive"
 OUT = ROOT / "exports"
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|>])")
+
+
+def clean_title(value) -> str:
+    return re.sub(r"\s+", " ", CONTROL_RE.sub(" ", str(value or ""))).strip()
+
+
+def md_escape(text: str) -> str:
+    return MD_SPECIAL.sub(r"\\\1", text)
 
 GROUPS = [
     ("coding", "Вайбкодинг и программирование"),
@@ -76,7 +86,7 @@ def main() -> int:
     data = rows()
     assigned: dict[str, list[tuple[int, dict]]] = defaultdict(list)
     for number, row in enumerate(data, 1):
-        title = re.sub(r"\s+", " ", str(row.get("title") or "")).strip()
+        title = clean_title(row.get("title"))
         assigned[classify(title)].append((number, row))
     if "--show" in sys.argv:
         position = sys.argv.index("--show")
@@ -85,7 +95,7 @@ def main() -> int:
             return 2
         key = sys.argv[position + 1]
         for number, row in assigned.get(key, []):
-            print(f"{number}\t{row.get('title')}")
+            print(f"{number}\t{clean_title(row.get('title'))}")
         return 0
     if "--write" in sys.argv:
         OUT.mkdir(parents=True, exist_ok=True)
@@ -96,9 +106,9 @@ def main() -> int:
             lines.append(f"## {name} — {len(items)}")
             lines.append("")
             for number, row in items:
-                title = re.sub(r"\s+", " ", str(row.get("title") or "")).strip()
+                title = clean_title(row.get("title"))
                 mark = " [P]" if row.get("pinned") else ""
-                lines.append(f"- {title}{mark}  `#{number}`")
+                lines.append(f"- {md_escape(title)}{mark}  `#{number}`")
                 payload.append({"n": number, "id": row.get("id"), "title": title, "pinned": bool(row.get("pinned")), "group": key, "group_name": name})
             lines.append("")
         (OUT / "chat-groups.md").write_text("\n".join(lines), encoding="utf-8")
@@ -108,7 +118,7 @@ def main() -> int:
         items = assigned.get(key, [])
         if key == "other" and "--show-other" in sys.argv:
             for number, row in items:
-                print(f"{number}\t{row.get('title')}")
+                print(f"{number}\t{clean_title(row.get('title'))}")
         else:
             print(f"{key:14s} {len(items):4d}  {name}")
     return 0

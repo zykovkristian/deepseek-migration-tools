@@ -2,6 +2,8 @@
 
 Неофициальный локальный конвертер официального экспорта чатов DeepSeek (версия формата 3) в JSON для импорта в Qwen Studio: статическая страница для GitHub Pages и Python CLI. Не связан с DeepSeek и Qwen (Alibaba Cloud).
 
+Опубликованная страница: https://zykovkristian.github.io/deepseek-migration-tools/
+
 ## Что нужно из внешнего
 
 - Python ≥ 3.10 (проверено на 3.14) — для CLI-конвертера, обзора архива и группировки чатов.
@@ -107,6 +109,7 @@ python -m unittest discover -s tests -p "test_*.py"
 | `exports/` | Результаты конвертации и отчёты; исключён из git через `.gitignore` |
 | `context.md` | Профиль проекта: цель, состояние, ограничения, решения |
 | `AGENTS.md` | Указатель проекта для агентов |
+| `SECURITY.md` | Политика сообщения об уязвимостях |
 
 ## Чего делать нельзя
 
@@ -116,4 +119,4 @@ python -m unittest discover -s tests -p "test_*.py"
 - Импортировать все файлы одним выбором в Qwen — диалог обрабатывает только первый файл; нужен один файл за диалог.
 - Хранить секреты в репозитории — `.env` и ключи закрыты `.gitignore`, личные архивы и выгрузки не коммитятся.
 
-Лицензия: Apache-2.0 (`LICENSE`). Вклад: `CONTRIBUTING.md`; правила поведения: `CODE_OF_CONDUCT.md`.
+Лицензия: Apache-2.0 (`LICENSE`). Вклад: `CONTRIBUTING.md`; правила поведения: `CODE_OF_CONDUCT.md`; безопасность: `SECURITY.md`.

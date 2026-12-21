@@ -2,7 +2,8 @@
 
 Runs locally, uses only the Python standard library, and never touches the
 network. Reads from archive/ and writes to exports/; the two folders are
-git-ignored and protected by .kilo/kilo.jsonc permissions.
+git-ignored. Input size and file-count limits protect against resource
+exhaustion from a malformed archive.
 
 Usage:
     python scripts/convert_to_qwen.py --test
@@ -22,9 +23,14 @@ DATA = ROOT / "archive"
 OUTPUT = ROOT / "exports"
 DEFAULT_USER_ID = "00000000-0000-0000-0000-000000000000"
 UUID_NS = uuid.NAMESPACE_URL
+MAX_JSON_BYTES = 64 * 1024 * 1024
+MAX_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_SESSIONS = 5000
 
 
 def load_json(path: Path):
+    if path.stat().st_size > MAX_JSON_BYTES:
+        raise ValueError(f"JSON file is too large: {path.name}")
     with path.open("r", encoding="utf-8-sig") as handle:
         return json.load(handle)
 
@@ -58,11 +64,23 @@ def message_uuid(session_id: str, message_id) -> str:
 
 def active_messages(session: dict) -> list[dict]:
     messages = session.get("messages") or []
-    by_id = {m.get("id"): m for m in messages if isinstance(m, dict) and m.get("id") is not None}
+    by_id: dict = {}
+    for message in messages:
+        if not isinstance(message, dict) or message.get("id") is None:
+            continue
+        try:
+            by_id[message.get("id")] = message
+        except TypeError:
+            continue
     chain: list[dict] = []
     cursor = session.get("current_message_id")
     seen: set = set()
-    while cursor in by_id and cursor not in seen:
+    while True:
+        try:
+            if cursor not in by_id or cursor in seen:
+                break
+        except TypeError:
+            break
         seen.add(cursor)
         node = by_id[cursor]
         chain.append(node)
@@ -323,6 +341,16 @@ def run_all(
     paths = sorted((export / "chat_sessions").glob("*.json"))
     if limit is not None:
         paths = paths[:limit]
+    if len(paths) > MAX_SESSIONS:
+        raise SystemExit(f"too many session files: {len(paths)}, maximum is {MAX_SESSIONS}")
+    declared_bytes = 0
+    for path in paths:
+        try:
+            declared_bytes += path.stat().st_size
+        except OSError:
+            pass
+    if declared_bytes > MAX_TOTAL_BYTES:
+        raise SystemExit(f"JSON input is too large: {declared_bytes} bytes, maximum is {MAX_TOTAL_BYTES}")
     exclude_ids: set[str] = set()
     if exclude_test or only_pinned:
         exclude_ids = {str(session.get("id")) for _, session in pick_test_sessions(export)}
@@ -374,7 +402,11 @@ def run_all(
         if exclude_pinned and is_pinned:
             skipped_pinned += 1
             continue
-        chat = build_qwen_chat(session)
+        try:
+            chat = build_qwen_chat(session)
+        except Exception as exc:  # noqa: BLE001
+            print(f"skip unprocessable session file {path.relative_to(ROOT)}: {exc!r}")
+            continue
         if force_unpinned:
             chat["pinned"] = False
         serialized = json.dumps(chat, ensure_ascii=False, separators=(",", ":"))

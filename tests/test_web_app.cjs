@@ -189,6 +189,12 @@ async function main() {
       /чат/
     );
     await assert.rejects(app.parseArchiveFiles([]), /нет JSON/i);
+    const oversized = {
+      name: 'huge.json',
+      size: app.LIMITS.maxFileBytes + 1,
+      text: async function () { return '{}'; },
+    };
+    await assert.rejects(app.parseArchiveFiles([oversized]), /больше/i);
   });
 
   check('page files reference local assets only and no raw timers outside JS', function () {
@@ -197,9 +203,16 @@ async function main() {
     assert.match(html, /href="tokens\.css"/);
     assert.match(html, /href="styles\.css"/);
     assert.match(html, /src="app\.js"/);
+    assert.match(html, /http-equiv="Content-Security-Policy"/);
+    assert.match(html, /connect-src 'none'/);
+    assert.match(html, /name="referrer" content="no-referrer"/);
     assert.doesNotMatch(html, /https?:\/\//);
     assert.doesNotMatch(html, /<script[^>]+src="(?!app\.js)/);
     assert.doesNotMatch(html, /<link[^>]+href="(?!tokens\.css|styles\.css|favicon\.svg)/);
+    const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    assert.doesNotMatch(appSource, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|importScripts)\b/);
+    assert.doesNotMatch(appSource, /\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b/);
+    assert.doesNotMatch(appSource, /new Function\b/);
     for (const file of ['index.html', 'styles.css', 'app.js', 'tokens.css', 'favicon.svg']) {
       assert.ok(fs.existsSync(path.join(root, file)), file + ' exists');
     }

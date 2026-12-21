@@ -5,6 +5,12 @@
   const NAMESPACE_URL = '6ba7b811-9dad-11d1-80b4-00c04fd430c8';
   const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000000';
   const ANSWER_TYPES = new Set(['RESPONSE', 'TEMPLATE_RESPONSE', 'CONTENT_RISK']);
+  const LIMITS = {
+    maxJsonFiles: 5000,
+    maxFileBytes: 64 * 1024 * 1024,
+    maxTotalBytes: 512 * 1024 * 1024,
+    maxSessions: 5000,
+  };
 
   class ArchiveError extends Error {
     constructor(message) {
@@ -444,6 +450,20 @@
     if (!jsonFiles.length) {
       throw new ArchiveError('Среди выбранных файлов нет JSON. Выберите распакованную папку экспорта DeepSeek с manifest.json и chat_sessions.');
     }
+    if (jsonFiles.length > LIMITS.maxJsonFiles) {
+      throw new ArchiveError('Слишком много JSON-файлов: ' + jsonFiles.length + ', максимум ' + LIMITS.maxJsonFiles + '.');
+    }
+    let declaredBytes = 0;
+    for (const file of jsonFiles) {
+      const fileSize = Number(file.size) || 0;
+      declaredBytes += fileSize;
+      if (fileSize > LIMITS.maxFileBytes) {
+        throw new ArchiveError('JSON-файл больше допустимых ' + formatBytes(LIMITS.maxFileBytes) + '.');
+      }
+    }
+    if (declaredBytes > LIMITS.maxTotalBytes) {
+      throw new ArchiveError('Суммарный размер JSON больше допустимых ' + formatBytes(LIMITS.maxTotalBytes) + '.');
+    }
 
     const total = jsonFiles.length;
     let done = 0;
@@ -500,6 +520,9 @@
     }
     if (!sessionsById.size) {
       throw new ArchiveError('Не найдено ни одного файла чата. Проверьте, что в выбор попала папка chat_sessions с JSON-файлами экспорта.');
+    }
+    if (sessionsById.size > LIMITS.maxSessions) {
+      throw new ArchiveError('Слишком много чатов в архиве: ' + sessionsById.size + ', максимум ' + LIMITS.maxSessions + '.');
     }
 
     const indexMap = new Map();
@@ -1034,6 +1057,7 @@
     buildBatches: buildBatches,
     parseArchiveFiles: parseArchiveFiles,
     parseTimestamp: parseTimestamp,
+    LIMITS: LIMITS,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
