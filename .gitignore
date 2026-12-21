@@ -1,0 +1,59 @@
+# --- секреты: не появляются в истории ни при каких условиях ---
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+*.key
+*.pem
+*.token
+token.json
+auth.json
+credentials*
+
+# --- личные данные: экспорт чатов и выгрузки ---
+exports/
+export/
+data/raw/
+chats/
+archive/
+*.zip
+*.db
+*.sqlite3
+
+# --- локальные настройки инструмента ---
+.kilo/
+
+# --- система и редакторы ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# --- логи и временное ---
+*.log
+tmp/
+temp/
+
+# --- Python (стек-кандидат) ---
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# --- Node / браузерное расширение (стек-кандидат) ---
+node_modules/
+dist/
+build/
+.next/
+.cache/
+npm-debug.log*
+*.crx
+*.xpi
